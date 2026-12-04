@@ -51,8 +51,8 @@ module Linting
     def where_it_goes(record)
       return 'at the top level of module.yaml' unless record.is_a?(Chapter)
 
-      "to the chapter's metadata block, or, if it's front matter, " \
-        "write `ai_disclosure: #{AiDisclosure::NOT_APPLICABLE}` there instead"
+      "to the chapter's metadata block or to its entry in publish.yaml, or, if it's front matter, " \
+        "write `ai_disclosure: #{AiDisclosure::NOT_APPLICABLE}` in either instead"
     end
   end
 end

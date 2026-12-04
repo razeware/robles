@@ -204,6 +204,20 @@ class AiDisclosureTest < Minitest::Test
     assert_includes full_message_for(subject, :ai_words), 'nest it inside the `ai_disclosure` block'
   end
 
+  # --- Written in two places -------------------------------------------------
+
+  def test_a_chapter_disclosed_in_two_places_is_rejected_and_names_the_manifest
+    subject = chapter(ai_disclosure: FULL_BLOCK, ai_disclosure_also_in: 'publish.yaml')
+    message = full_message_for(subject, :ai_disclosure)
+
+    assert_includes message, "written both in the chapter's metadata block and in its publish.yaml entry"
+    assert_includes message, 'keep one and delete the other'
+  end
+
+  def test_misplaced_keys_in_finds_author_and_wire_names_and_ignores_everything_else
+    assert_equal %i[words ai_code], AiDisclosure.misplaced_keys_in({ kind: 'chapter', path: 'a.md', words: 'x', ai_code: 'y', 2 => 'z' })
+  end
+
   # --- pre_policy? -----------------------------------------------------------
 
   def test_pre_policy_is_strictly_before_the_policy_date

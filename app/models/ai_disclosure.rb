@@ -2,8 +2,9 @@
 
 # AI disclosure metadata, shared between chapters (book repos) and content modules.
 #
-# Authors fill in a single `ai_disclosure` block, either in the chapter metadata
-# block or at the top level of `module.yaml`:
+# Authors fill in a single `ai_disclosure` block: for a chapter, either in its
+# metadata block or in its entry under `segments` in publish.yaml (one or the
+# other, never both); for a module, at the top level of `module.yaml`:
 #
 #   ai_disclosure:
 #     words: author_written_ai_edited
@@ -109,6 +110,14 @@ module AiDisclosure
       "must be #{expected}, but was #{value.class} (#{value.inspect})"
     end
 
+    # Disclosure keys written alongside the block instead of inside it, in a
+    # chapter's metadata, module.yaml, or a chapter's publish.yaml entry
+    def misplaced_keys_in(hash)
+      keys = hash.keys.filter_map { |key| key.to_sym if key.respond_to?(:to_sym) }
+
+      (keys & ATTRIBUTE_MAP.keys) | (keys & ATTRIBUTES)
+    end
+
     # Whether a book or module's `released_at` is before the policy took effect.
     # A date that can't be read is not taken as old: the warning is the safer
     # default.
@@ -141,6 +150,9 @@ module AiDisclosure
     attr_accessor :ai_disclosure
     # Populated by the parser with any disclosure keys written outside the block
     attr_accessor :ai_disclosure_misplaced_keys
+    # The manifest file (publish.yaml) that also set this chapter's disclosure,
+    # when its metadata block set one too. `ai_disclosure` keeps the block's.
+    attr_accessor :ai_disclosure_also_in
 
     validate :validate_ai_disclosure
   end
@@ -189,12 +201,7 @@ module AiDisclosure
 
   # Every disclosure problem with this record, as [attribute, message] pairs
   def ai_disclosure_violations
-    return misplaced_key_violations if ai_disclosure.nil?
-    return not_applicable_violations + misplaced_key_violations if ai_disclosure == NOT_APPLICABLE
-    return block_type_violations unless ai_disclosure.is_a?(Hash)
-
-    unknown_key_violations + token_violations + media_violations +
-      code_meta_violations + misplaced_key_violations
+    duplicate_violations + disclosure_violations
   end
 
   # Overridden by models that can tell whether the piece contains video
@@ -230,6 +237,24 @@ module AiDisclosure
 
   def validate_ai_disclosure
     ai_disclosure_violations.each { |attribute, message| errors.add(attribute, message) }
+  end
+
+  def disclosure_violations
+    return misplaced_key_violations if ai_disclosure.nil?
+    return not_applicable_violations + misplaced_key_violations if ai_disclosure == NOT_APPLICABLE
+    return block_type_violations unless ai_disclosure.is_a?(Hash)
+
+    unknown_key_violations + token_violations + media_violations +
+      code_meta_violations + misplaced_key_violations
+  end
+
+  # Two disclosures for one chapter would leave robles to pick one, so neither
+  # is published until the author removes one
+  def duplicate_violations
+    return [] if ai_disclosure_also_in.blank?
+
+    [[BLOCK_KEY, "is written both in the chapter's metadata block and in its #{ai_disclosure_also_in} entry: " \
+                 'keep one and delete the other']]
   end
 
   def block_type_violations
