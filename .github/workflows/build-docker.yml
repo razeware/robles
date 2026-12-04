@@ -2,9 +2,9 @@ name: Build and publish docker images
 
 on:
   push:
-    # Publish `master` as Docker `latest` image.
+    # Publish `trunk` as Docker `latest` image.
     branches:
-      - master
+      - trunk
       - development
 
     # Publish `v1.2.3` tags as releases.
@@ -117,7 +117,7 @@ jobs:
             type=semver,pattern=release-v{{version}}
             type=semver,pattern=release-v{{major}}.{{minor}}
             type=semver,pattern=release-v{{major}}
-            type=raw,value=latest,enable=${{ github.ref_name == 'master' }}
+            type=raw,value=latest,enable=${{ github.ref_name == 'trunk' }}
             type=raw,value=staging,enable=${{ needs.determine_environment.outputs.environment == 'staging' }}
 
       - uses: actions/checkout@v7
@@ -198,7 +198,7 @@ jobs:
             type=semver,pattern=release-v{{version}}
             type=semver,pattern=release-v{{major}}.{{minor}}
             type=semver,pattern=release-v{{major}}
-            type=raw,value=latest,enable=${{ github.ref_name == 'master' }}
+            type=raw,value=latest,enable=${{ github.ref_name == 'trunk' }}
             type=raw,value=staging,enable=${{ needs.determine_environment.outputs.environment == 'staging' }}
 
       - name: Log in to DockerHub registry
