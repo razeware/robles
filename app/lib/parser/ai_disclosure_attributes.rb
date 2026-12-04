@@ -19,9 +19,7 @@ module Parser
     # not read by anything: they are handed to the model, which turns them into a
     # linting failure rather than letting the author publish nothing in silence.
     def misplaced_disclosure_keys
-      keys = metadata.keys.map(&:to_sym)
-
-      (keys & ::AiDisclosure::ATTRIBUTE_MAP.keys) | (keys & ::AiDisclosure::ATTRIBUTES)
+      ::AiDisclosure.misplaced_keys_in(metadata)
     end
   end
 end
