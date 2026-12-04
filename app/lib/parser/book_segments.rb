@@ -40,6 +40,26 @@ module Parser
       markdown_file = content_file!(apply_path(segment[:path]), kind: 'chapter', named_in: file)
       Chapter.new(markdown_file:, ordinal: index, root_path: Pathname.new(markdown_file).dirname.to_s, kind: segment[:kind]).tap do |chapter|
         ChapterMetadata.new(chapter).apply!
+        apply_segment_disclosure(chapter, segment)
+      end
+    end
+
+    # A chapter's `ai_disclosure` can be written in its entry here instead of in
+    # its metadata block, so front matter can be marked `not_applicable` beside
+    # the book's structure. Written in both, the chapter fails lint and publish
+    # rather than robles picking one. Disclosure keys written loose in the entry
+    # are reported, as they are in a metadata block, rather than dropped.
+    def apply_segment_disclosure(chapter, segment)
+      chapter.ai_disclosure_misplaced_keys =
+        Array.wrap(chapter.ai_disclosure_misplaced_keys) | ::AiDisclosure.misplaced_keys_in(segment)
+
+      disclosure = segment[::AiDisclosure::BLOCK_KEY]
+      return if disclosure.nil?
+
+      if chapter.ai_disclosure.nil?
+        chapter.ai_disclosure = disclosure
+      else
+        chapter.ai_disclosure_also_in = File.basename(file)
       end
     end
 
