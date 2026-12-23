@@ -68,6 +68,31 @@ module Linting
       end
     end
 
+    # The captions check reads each text's metadata before the parse, and used to
+    # crash on one without a metadata block
+    def test_a_text_without_a_metadata_block_fails_lint_instead_of_crashing
+      with_module_repo do |file|
+        text = File.join(File.dirname(file), 'lessons/01/01-text.md')
+        File.write(text, "Placeholder text.\n")
+        commit_everything(File.dirname(file))
+        output = lint(file)
+
+        refute output.validated
+        assert_equal([['Unable to parse content module.', 'lessons/01/01-text.md']], output.annotations.map { [_1.title, _1.path] })
+        assert_match(/Unable to locate metadata/, output.annotations.first.message)
+      end
+    end
+
+    def test_a_missing_captions_file_is_named_in_backticks
+      with_module_repo do |file|
+        text = File.join(File.dirname(file), 'lessons/01/01-text.md')
+        File.write(text, "```metadata\ntitle: Getting Started\ncaptions_file: missing.vtt\n```\n")
+        messages = lint(file).annotations.map(&:message)
+
+        assert_equal ["`#{text}` includes references to unknown captions file: `missing.vtt`"], messages
+      end
+    end
+
     # Git won't read a repo belonging to another user unless it's marked as a
     # safe.directory, which is what a Docker bind mount looks like from inside
     # the container. Parsing needs git too, so this used to get past metadata
