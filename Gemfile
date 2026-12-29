@@ -74,6 +74,11 @@ gem 'webvtt-ruby', require: 'webvtt'
 gem 'irb'
 gem 'ostruct'
 
+# Named here because no other gem requires it since rdoc 8. Without it robles
+# falls back to the older copy that ships with Ruby, which bundler-audit can't
+# see, and which has known vulnerabilities.
+gem 'psych', '>= 5.5.4'
+
 group :development do
   # For integration with VSCode
   gem 'rubocop', '~> 1.0'
