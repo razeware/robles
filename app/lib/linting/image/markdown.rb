@@ -5,11 +5,13 @@ module Linting
     # Find the images in a markdown file and lint them
     module Markdown
       include Linting::FileExistenceChecker
+      include Linting::Image::Publishable
 
       attr_reader :markdown_file
 
       def lint_markdown_images(check_width: true)
-        annotations = _md_generate_annotations(_md_non_existent_images, :non_existent)
+        annotations = _md_generate_annotations(_md_non_existent_images, :non_existent) +
+                      _md_generate_annotations(_md_unpublishable_images, :unpublishable)
         return annotations unless check_width
 
         annotations + _md_generate_annotations(_md_images_missing_width, :missing_width)
@@ -39,6 +41,8 @@ module Linting
           return "This file (#{image[:relative_path]}) does not exist." unless file_exists?(image[:absolute_path], case_insensitive: true)
 
           "This file (#{image[:relative_path]}) does not exist. Check for case sensitivity—a very similarly named file does exist, but has different case."
+        when :unpublishable
+          unpublishable_message(image[:relative_path])
         when :missing_width
           "This image (#{image[:relative_path]}) is missing a width attribute. Please provide one in the form of [width=50%]"
         end
@@ -66,6 +70,12 @@ module Linting
       def _md_non_existent_images
         @_md_non_existent_images ||= _md_image_extractor.images.reject do |image|
           file_exists?(image[:absolute_path], case_insensitive: false)
+        end
+      end
+
+      def _md_unpublishable_images
+        @_md_unpublishable_images ||= (_md_image_extractor.images - _md_non_existent_images).reject do |image|
+          publishable?(image[:absolute_path])
         end
       end
 

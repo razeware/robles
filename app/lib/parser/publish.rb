@@ -26,7 +26,9 @@ module Parser
     end
 
     def load_book_segments
-      segment_file = content_file!(apply_path(publish_file[:manifest_file] || file), kind: 'manifest', named_in: file)
+      # `file` is already a full path. Only a manifest is relative to it.
+      manifest_file = publish_file[:manifest_file]
+      segment_file = content_file!(manifest_file ? apply_path(manifest_file) : file, kind: 'manifest', named_in: file)
       @book = Parser::BookSegments.new(file: segment_file, content_root:).parse
     end
 

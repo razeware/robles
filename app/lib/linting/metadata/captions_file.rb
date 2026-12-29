@@ -44,9 +44,7 @@ module Linting
             if yaml?(file)
               load_yaml(File.read(file)).deep_symbolize_keys[:captions_file]
             else
-              @markdown_metadata = nil
-              @path = file
-              markdown_metadata[:captions_file]
+              markdown_captions_file(file)
             end
           next unless captions_file.present?
 
@@ -60,6 +58,16 @@ module Linting
       end
 
       private
+
+      # A file whose metadata block is missing or unreadable names no captions we
+      # can check. The parse that follows these checks reports the block itself.
+      def markdown_captions_file(file)
+        @markdown_metadata = nil
+        @path = file
+        markdown_metadata[:captions_file]
+      rescue Parser::Error
+        nil
+      end
 
       def yaml?(file)
         ['.yaml', '.yml'].include?(file.extname)

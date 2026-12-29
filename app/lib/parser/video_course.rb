@@ -29,10 +29,11 @@ module Parser
       video_course
     end
 
+    # Memoised, as reading it again also spawns another `git log`
     def metadata
-      @metadata = Psych.load_file(content_file!(file, kind: 'release file', named_in: file), permitted_classes: [Date])
-                       .deep_symbolize_keys
-                       .merge(git_commit_hash: git_hash)
+      @metadata ||= Psych.load_file(content_file!(file, kind: 'release file', named_in: file), permitted_classes: [Date])
+                         .deep_symbolize_keys
+                         .merge(git_commit_hash: git_hash)
     end
 
     def parse_part(metadata, index)

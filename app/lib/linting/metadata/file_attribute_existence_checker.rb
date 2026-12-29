@@ -22,7 +22,7 @@ module Linting
             end_line: line,
             absolute_path: relative_to,
             annotation_level: 'failure',
-            message: "`#{relative_to}` includes references to unknown #{file_description} file: `#{path}",
+            message: "`#{relative_to}` includes references to unknown #{file_description} file: `#{path}`",
             title: "Missing #{file_description} file"
           )
         end.compact
